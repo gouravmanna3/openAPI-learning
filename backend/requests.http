@@ -1,0 +1,17 @@
+### Health check
+GET http://localhost:3000/health
+
+### Create a food item — Rolled Oats
+POST http://localhost:3000/api/food-items
+Content-Type: application/json
+
+{
+  "name": "Rolled Oats",
+  "brand": "Quaker",
+  "servingSize": { "amount": 40, "unit": "g" },
+  "calories": 150,
+  "macros": { "fat": 3, "carbs": 27, "protein": 5, "fiber": 4 }
+}
+
+### Get a food item by id — replace <id> with the _id from a POST response above
+GET http://localhost:3000/api/food-items/<id>

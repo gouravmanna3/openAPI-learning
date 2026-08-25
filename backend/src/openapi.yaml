@@ -1,0 +1,197 @@
+openapi: 3.0.3
+info:
+  title: CalorieBook API
+  version: 1.0.0
+  description: |
+    REST API for logging food items and their macro nutritional information
+    (calories, fat, carbs, protein, fiber).
+servers:
+  - url: http://localhost:3000
+    description: Local development
+
+tags:
+  - name: Health
+    description: Service health checks
+  - name: FoodItems
+    description: Food item resources
+
+paths:
+  /health:
+    get:
+      tags: [Health]
+      summary: Health check
+      operationId: getHealth
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+              example:
+                status: ok
+
+  /api/food-items:
+    post:
+      tags: [FoodItems]
+      summary: Create a food item
+      operationId: createFoodItem
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FoodItemInput'
+            example:
+              name: Rolled Oats
+              brand: Quaker
+              servingSize: { amount: 40, unit: g }
+              calories: 150
+              macros: { fat: 3, carbs: 27, protein: 5, fiber: 4 }
+      responses:
+        '201':
+          description: Food item created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FoodItem'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/food-items/{id}:
+    get:
+      tags: [FoodItems]
+      summary: Get a food item by id
+      operationId: getFoodItemById
+      parameters:
+        - in: path
+          name: id
+          required: true
+          description: UUID of the food item
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Food item found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FoodItem'
+        '400':
+          description: Invalid id format
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Food item not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+components:
+  schemas:
+    Health:
+      type: object
+      properties:
+        status:
+          type: string
+          example: ok
+      required: [status]
+
+    ServingSize:
+      type: object
+      required: [amount, unit]
+      properties:
+        amount:
+          type: number
+          minimum: 0
+        unit:
+          type: string
+          enum: [g, ml, oz, cup, tbsp, tsp, piece]
+
+    Macros:
+      type: object
+      required: [fat, carbs, protein]
+      properties:
+        fat:
+          type: number
+          minimum: 0
+        carbs:
+          type: number
+          minimum: 0
+        protein:
+          type: number
+          minimum: 0
+        fiber:
+          type: number
+          minimum: 0
+          default: 0
+
+    FoodItemInput:
+      type: object
+      required: [name, servingSize, calories, macros]
+      properties:
+        name:
+          type: string
+        brand:
+          type: string
+        servingSize:
+          $ref: '#/components/schemas/ServingSize'
+        calories:
+          type: number
+          minimum: 0
+        macros:
+          $ref: '#/components/schemas/Macros'
+
+    FoodItem:
+      allOf:
+        - $ref: '#/components/schemas/FoodItemInput'
+        - type: object
+          required: [_id, createdAt, updatedAt]
+          properties:
+            _id:
+              type: string
+              format: uuid
+            createdAt:
+              type: string
+              format: date-time
+            updatedAt:
+              type: string
+              format: date-time
+            __v:
+              type: integer
+
+    Error:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+
+    ValidationError:
+      allOf:
+        - $ref: '#/components/schemas/Error'
+        - type: object
+          properties:
+            errors:
+              type: object
+              additionalProperties: true
